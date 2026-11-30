@@ -1,0 +1,269 @@
+/* 제주 바당 마켓 — 모바일 바당 여권
+   2026-11-30 받은 화면 설계(2608-10_외주) 기준. 기준 390 × 844.
+   전달서 11쪽의 파랑·회색 「화면 톤」 표는 이 디자인으로 대체되었습니다. */
+
+:root {
+  --paper:   #FDF8F0;   /* 바탕 — 크림 */
+  --card:    #FFFFFF;
+  --cream:   #FAF3E6;   /* 여권 카드 안쪽 */
+  --navy:    #2B4A63;   /* 주 버튼, 제목 */
+  --ink:     #1F3147;   /* 글자 */
+  --sub:     #7A8794;   /* 보조 글자 */
+  --rust:    #9C3A28;   /* 선화, 분류 라벨, 낙관 */
+  --orange:  #E8762B;   /* 완주, 보너스, 교환 */
+  --line:    #E7DFD2;
+  --mint:    #EAF0F4;   /* 힌트 상자 */
+  --olive:   #EDEFE3;   /* 정답 상자 */
+  --tabon:   #E4EEF2;
+}
+
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--paper);
+  color: var(--ink);
+  font-family: Pretendard, 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
+               'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  font-size: 16px; line-height: 1.5;
+  -webkit-text-size-adjust: 100%;
+  word-break: keep-all;
+}
+
+button { font: inherit; color: inherit; cursor: pointer; border: 0; background: none; }
+img { display: block; max-width: 100%; }
+
+/* 큰 제목만 명조 — 시안의 제목 글꼴 느낌 */
+.serif { font-family: 'Nanum Myeongjo', 'Noto Serif KR', 'Apple SD Gothic Neo', serif; }
+
+#app {
+  max-width: 430px; margin: 0 auto;
+  min-height: 100dvh;
+  display: flex; flex-direction: column;
+  padding: 0 24px calc(16px + env(safe-area-inset-bottom));
+}
+
+.grow { flex: 1 1 auto; min-height: 12px; }
+
+/* ── 상단 바 ─────────────────────────────── */
+
+.bar {
+  flex: none;
+  display: flex; align-items: center; gap: 10px;
+  padding: 44px 0 13px;
+  border-bottom: 1px solid var(--line);
+}
+.bar .back { font-size: 20px; line-height: 1; color: var(--ink); padding: 0 2px; }
+.bar .ttl { flex: 1 1 auto; font-size: 14.5px; font-weight: 700; }
+.bar .right { font-size: 11.5px; color: var(--sub); }
+
+/* ── 머리글 ──────────────────────────────── */
+
+.kicker { margin: 18px 0 0; font-size: 11.5px; font-weight: 700; color: var(--rust); letter-spacing: .02em; }
+.h1 { margin: 5px 0 0; font-size: 30px; font-weight: 700; line-height: 1.3; letter-spacing: -.01em; }
+.lead { margin: 9px 0 0; font-size: 14.5px; color: var(--sub); line-height: 1.6; }
+
+/* ── 시작 화면 ───────────────────────────── */
+
+.hero { margin: 0 -24px; }
+.hero img { width: 100%; }
+.start-mid { text-align: center; padding-top: 18px; }
+.start-mid h1 { margin: 0; font-size: 30px; font-weight: 700; }
+.start-mid p { margin: 8px 0 0; font-size: 14.5px; color: var(--sub); }
+.start-rule { margin: 20px 0 0; padding-top: 18px; border-top: 1px solid var(--line); text-align: center; }
+.start-rule b { font-size: 16px; font-weight: 700; }
+.start-rule span { display: block; margin-top: 7px; font-size: 12.5px; color: var(--sub); line-height: 1.6; }
+
+/* ── 여권 카드 ───────────────────────────── */
+
+.brandmark { flex: none; text-align: center; padding: 30px 0 14px; }
+.brandmark b { font-family: 'Nanum Myeongjo', serif; font-size: 20px; font-weight: 700; letter-spacing: .04em; }
+.brandmark b::after { content: ''; display: inline-block; width: 6px; height: 6px; margin-left: 3px; border-radius: 1px; background: var(--rust); vertical-align: 3px; }
+
+.pass {
+  padding: 22px 20px 24px;
+  border: 1.5px solid var(--navy);
+  border-radius: 16px;
+  background: var(--cream);
+}
+.pass-top { display: flex; align-items: baseline; justify-content: space-between; padding-bottom: 12px; border-bottom: 1px solid rgba(43,74,99,.22); }
+.pass-top b { font-family: 'Nanum Myeongjo', serif; font-size: 25px; font-weight: 700; letter-spacing: .02em; }
+.pass-top span { font-size: 17px; font-weight: 600; color: var(--navy); font-variant-numeric: tabular-nums; }
+
+.cells { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 14px; margin-top: 20px; }
+
+/* 빈 칸(-off)은 붉은 선화 그림 그대로, 받은 칸(-on)은 컬러 삽화 그대로 씁니다.
+   두 그림 모두 동그라미가 그려져 있어 테두리를 따로 넣지 않습니다. */
+.cell { position: relative; aspect-ratio: 1; border-radius: 50%; overflow: hidden; }
+.cell img { width: 100%; height: 100%; object-fit: cover; display: block; }
+
+.cell.pop { animation: pop .8s cubic-bezier(.2,1.3,.4,1); }
+@keyframes pop {
+  0%   { transform: scale(.3) rotate(-16deg); opacity: 0; }
+  55%  { transform: scale(1.15) rotate(4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0); }
+}
+
+/* ── 다음에 둘러볼 곳 ────────────────────── */
+
+.nextbox { margin-top: 16px; padding: 13px 16px; border-radius: 10px; background: #EFF3F6; }
+.nextbox small { display: block; font-size: 11.5px; font-weight: 700; color: var(--sub); }
+.nextbox b { display: block; margin-top: 3px; font-size: 15.5px; font-weight: 700; }
+.nextbox i { display: block; margin-top: 3px; font-size: 12.5px; font-style: normal; color: var(--orange); font-weight: 600; }
+
+/* ── 작은 칩 세 개 ───────────────────────── */
+
+.chips { display: flex; gap: 8px; margin-top: 12px; }
+.chips button {
+  flex: 1 1 0; min-width: 0;
+  padding: 12px 4px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card);
+  font-size: 12.5px; font-weight: 600; color: var(--ink);
+}
+
+/* ── 버튼 ────────────────────────────────── */
+
+.btn {
+  display: block; width: 100%;
+  margin-top: 14px; padding: 18px;
+  border-radius: 10px;
+  background: var(--navy); color: #fff;
+  font-size: 16.5px; font-weight: 700; text-align: center;
+}
+.btn.orange { background: var(--orange); }
+.btn.ghost { background: var(--card); color: var(--ink); border: 1px solid var(--line); }
+.btn.flat { background: var(--mint); color: var(--navy); }
+.btn:disabled { opacity: .45; }
+
+/* ── 입력칸 ──────────────────────────────── */
+
+.label { margin: 22px 0 7px; font-size: 12.5px; font-weight: 600; color: var(--sub); }
+.field input {
+  width: 100%; padding: 18px 20px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card); color: var(--ink);
+  font-size: 16px; font-weight: 600;
+}
+.field input::placeholder { color: #B9BFC7; font-weight: 600; }
+.field input:focus { outline: 0; border-color: var(--navy); }
+.help { margin: 11px 0 0; font-size: 12.5px; color: var(--sub); }
+.err { margin: 9px 0 0; font-size: 12.5px; color: var(--rust); font-weight: 600; min-height: 18px; }
+
+/* ── 보너스 고르기 ───────────────────────── */
+
+.pickcard {
+  display: flex; gap: 15px; align-items: flex-start;
+  margin-top: 14px; padding: 18px;
+  border: 1px solid var(--line); border-radius: 12px; background: var(--card);
+}
+.pickcard .ph { flex: none; width: 66px; height: 66px; border-radius: 50%; overflow: hidden; }
+.pickcard .ph img { width: 100%; height: 100%; object-fit: cover; }
+.pickcard .tx { flex: 1 1 auto; min-width: 0; }
+.pickcard .no { font-size: 11.5px; font-weight: 600; color: var(--sub); }
+.pickcard .no em { font-style: normal; margin-right: 5px; }
+.pickcard b { display: block; margin-top: 3px; font-size: 19px; font-weight: 700; }
+.pickcard p { margin: 7px 0 0; font-size: 13px; color: var(--sub); line-height: 1.6; }
+
+/* ── 어종 ────────────────────────────────── */
+
+.fishgrid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 18px; }
+.fishgrid button { padding: 14px 14px 15px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); text-align: left; }
+.fishgrid img { width: 100%; height: 72px; object-fit: contain; }
+.fishgrid b { display: block; margin-top: 10px; font-size: 15.5px; font-weight: 700; }
+.fishgrid small { display: block; margin-top: 2px; font-size: 12px; color: var(--sub); }
+
+.fishhead { display: flex; align-items: flex-start; gap: 14px; }
+.fishhead .tx { flex: 1 1 auto; }
+.fishhead .ph { flex: none; width: 72px; height: 72px; border-radius: 50%; overflow: hidden; margin-top: 16px; }
+.fishhead .ph img { width: 100%; height: 100%; object-fit: cover; }
+
+/* 어종 카드 — 디자이너 그림 한 장 (글씨까지 들어 있습니다) */
+.card {
+  margin: 20px auto 0; width: 100%; max-width: 236px;
+  border-radius: 12px; overflow: hidden;
+  box-shadow: 0 2px 10px rgba(31,49,71,.1);
+}
+.card img { width: 100%; display: block; }
+
+/* ── 퀴즈 ────────────────────────────────── */
+
+.opts { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.opts button {
+  width: 100%; padding: 18px;
+  border: 1px solid var(--line); border-radius: 10px;
+  background: var(--card);
+  font-size: 15.5px; font-weight: 700; color: var(--navy);
+}
+
+.box { margin-top: 18px; padding: 17px 18px 19px; border-radius: 10px; border: 1px solid var(--line); }
+.box.right { background: var(--olive); }
+.box.hint  { background: var(--mint); }
+.box .tag { font-size: 12px; font-weight: 600; color: var(--sub); }
+.box .tag em { font-style: normal; margin-right: 5px; }
+.box b { display: block; margin-top: 7px; font-size: 19px; font-weight: 700; font-family: 'Nanum Myeongjo', serif; }
+.box p { margin: 7px 0 0; font-size: 13.5px; color: #55636F; line-height: 1.65; }
+
+/* ── 교환권 ──────────────────────────────── */
+
+.ticket { margin-top: 20px; padding: 24px 20px; border-radius: 12px; background: var(--orange); color: #fff; text-align: center; }
+.ticket.used { background: #D7D2C8; color: #7D7668; }
+.ticket b { display: block; font-family: 'Nanum Myeongjo', serif; font-size: 23px; font-weight: 700; }
+.ticket span { display: block; margin-top: 7px; font-size: 13px; opacity: .93; }
+
+/* ── 줄 목록 (차롱 카드) ─────────────────── */
+
+.rows { margin-top: 18px; display: flex; flex-direction: column; gap: 10px; }
+.row { display: flex; align-items: center; gap: 14px; padding: 16px 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--card); }
+.row.on { background: var(--navy); color: #fff; border-color: var(--navy); }
+.row .t { flex: none; font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.row .d { flex: 1 1 auto; min-width: 0; }
+.row .d small { display: block; font-size: 11.5px; font-weight: 700; color: var(--rust); }
+.row.on .d small { color: #F0C9A8; }
+.row .d b { font-size: 15.5px; font-weight: 700; }
+.row .pill { flex: none; padding: 6px 13px; border-radius: 999px; background: var(--orange); color: #fff; font-size: 12px; font-weight: 700; }
+
+/* ── 아래 탭 ─────────────────────────────── */
+
+.tabs { flex: none; display: flex; gap: 6px; margin-top: 16px; padding-top: 8px; }
+.tabs button { flex: 1 1 0; padding: 11px 4px 9px; border-radius: 10px; background: transparent; text-align: center; color: var(--ink); }
+.tabs button.on { background: var(--tabon); }
+.tabs .ico { display: block; }
+.tabs .ico svg {
+  width: 19px; height: 19px; margin: 0 auto; display: block;
+  fill: none; stroke: currentColor; stroke-width: 1.6;
+  stroke-linecap: round; stroke-linejoin: round;
+}
+.tabs .nm { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; }
+
+/* ── 안내 문구 3초 ───────────────────────── */
+
+.toast {
+  position: fixed; left: 50%; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 40;
+  transform: translate(-50%, 12px);
+  max-width: 330px; padding: 13px 20px;
+  border-radius: 999px; background: var(--ink); color: #fff;
+  font-size: 13.5px; font-weight: 600; text-align: center;
+  opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+}
+.toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+.note { flex: none; margin: 14px 0 0; font-size: 11.5px; line-height: 1.6; color: var(--sub); text-align: center; }
+
+/* ── QR 찍기 — 어두운 화면 ───────────────── */
+
+body.dark, body.dark #app { background: #1F3147; color: #fff; }
+body.dark .bar { border-bottom-color: rgba(255,255,255,.16); }
+body.dark .bar .back, body.dark .bar .ttl { color: #fff; }
+body.dark .bar .right { color: rgba(255,255,255,.6); }
+.scanbox { position: relative; margin: 40px auto 0; width: 100%; max-width: 280px; aspect-ratio: 1; border-radius: 20px; overflow: hidden; background: #2A4470; }
+.scanbox video { width: 100%; height: 100%; object-fit: cover; }
+.scanbox .ray { position: absolute; left: 10%; right: 10%; top: 50%; height: 2px; background: var(--orange); }
+.scanhint { margin-top: 24px; text-align: center; font-size: 15px; font-weight: 700; }
+.scanfall { margin-top: 30px; padding: 19px; border-radius: 12px; background: rgba(255,255,255,.1); text-align: center; font-size: 14px; font-weight: 600; line-height: 1.7; }
+
+@media (max-width: 360px) {
+  #app { padding-left: 18px; padding-right: 18px; }
+  .h1, .start-mid h1 { font-size: 26px; }
+  .cells { gap: 13px 11px; }
+}

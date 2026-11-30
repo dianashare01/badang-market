@@ -1,0 +1,521 @@
+/* 제주 바당 마켓 — 모바일 바당 여권 (DV-02, DV-03)
+ *
+ * 서버가 없습니다. 기록은 그 휴대폰 안에만 남습니다.
+ * 화면은 2026-11-30 받은 화면 설계(P00~P20, M06·M12~M15, F02~F08, Q·QC·QF)를 따릅니다.
+ * 규칙(도장 4+보너스 1, 같은 QR, 완주, 교환)은 개발 전달서 9쪽 표를 따릅니다.
+ *
+ * 주소마다 폴더가 하나씩 있고, 그 index.html 이 <body data-route="…"> 로
+ * 「이 주소는 무엇인지」를 알려 줍니다. 서버 설정 없이도 주소가 깔끔합니다.
+ */
+
+(function () {
+  'use strict';
+
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var app = $('#app');
+  if (!app) return;
+
+  var B = document.body.dataset;
+  var ROUTE = B.route || 'home';
+  var BASE = B.base || './';
+  var A = BASE + 'assets/';
+
+  var KEY = 'badang:v1';
+  var CFG = null;
+  var S = load();
+
+  /* ── 저장 ─────────────────────────────── */
+
+  function fresh() {
+    return { v: 1, nickname: '', stamps: {}, bonus: null, finishedAt: null, redeemedAt: null };
+  }
+  function load() {
+    try { var r = JSON.parse(localStorage.getItem(KEY)); if (r && r.stamps) return r; }
+    catch (e) { /* 저장을 못 쓰는 창일 수 있습니다 */ }
+    return fresh();
+  }
+  function save() {
+    try { localStorage.setItem(KEY, JSON.stringify(S)); return true; } catch (e) { return false; }
+  }
+
+  function hasPass() { return !!S.nickname; }
+  function got(k) { return !!S.stamps[k]; }
+  function mains() { return CFG.stamps.filter(function (s) { return !s.bonus; })
+    .sort(function (a, b) { return a.order - b.order; }); }
+  function count() {
+    var n = 0;
+    mains().forEach(function (st) { if (got(st.key)) n++; });
+    if (S.bonus) n++;
+    return n;
+  }
+  function total() { return 5; }
+  function isDone() { return count() >= total(); }
+
+  function nextStamp() {
+    var list = mains();
+    for (var i = 0; i < list.length; i++) if (!got(list[i].key)) return list[i];
+    if (!S.bonus) return { key: 'bonus', at: '보너스 도장', name: '보너스' };
+    return null;
+  }
+
+  /* ── 글자 ─────────────────────────────── */
+
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+  function hhmm(ts) {
+    var d = new Date(ts);
+    return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+  }
+  function nextRound(rounds) {
+    var now = new Date(), m = now.getHours() * 60 + now.getMinutes();
+    for (var i = 0; i < rounds.length; i++) {
+      var p = rounds[i].time.split(':');
+      if (+p[0] * 60 + +p[1] >= m) return i;
+    }
+    return rounds.length - 1;
+  }
+
+  var toastEl = null, toastT = 0;
+  function toast(msg) {
+    if (!msg) return;
+    if (!toastEl) { toastEl = document.createElement('p'); toastEl.className = 'toast'; document.body.appendChild(toastEl); }
+    toastEl.textContent = msg;
+    toastEl.classList.add('on');
+    clearTimeout(toastT);
+    toastT = setTimeout(function () { toastEl.classList.remove('on'); }, 3000);
+  }
+  function say(k, vars) {
+    var s = (CFG.toast && CFG.toast[k]) || '';
+    Object.keys(vars || {}).forEach(function (x) { s = s.split('{' + x + '}').join(vars[x]); });
+    return s;
+  }
+
+  /* 페이지에는 해시만 둡니다 (전달서 9쪽) */
+  function hash8(s) {
+    var h1 = 0x811c9dc5, h2 = 0x01000193;
+    for (var i = 0; i < s.length; i++) {
+      h1 ^= s.charCodeAt(i); h1 = (h1 * 0x01000193) >>> 0;
+      h2 = ((h2 + s.charCodeAt(i) * (i + 7)) * 0x85ebca6b) >>> 0;
+    }
+    return ('00000000' + h1.toString(16)).slice(-8) + ('00000000' + h2.toString(16)).slice(-8);
+  }
+  function codeOk(key, code) {
+    var want = CFG.codes && CFG.codes[key];
+    return !!want && hash8(String(code || '')) === want;
+  }
+
+  /* ── 조각 ─────────────────────────────── */
+
+  function bar(title, back, right) {
+    return '<div class="bar">'
+      + (back ? '<button type="button" class="back" data-go="' + back + '" aria-label="뒤로">‹</button>' : '')
+      + '<span class="ttl">' + esc(title) + '</span>'
+      + '<span class="right">' + esc(right == null ? CFG.ui.brand : right) + '</span>'
+      + '</div>';
+  }
+
+  /* 아래 탭 — 시안의 선 아이콘 (여권 · 어종 · 퀴즈) */
+  var ICON = {
+    pass: '<svg viewBox="0 0 24 24"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>',
+    fish: '<svg viewBox="0 0 24 24"><path d="M3 12c3-4 7-5 11-5 3 0 5 2 7 5-2 3-4 5-7 5-4 0-8-1-11-5z"/><path d="M3 12l-1-3M3 12l-1 3"/><circle cx="16" cy="11" r="1" fill="currentColor" stroke="none"/></svg>',
+    quiz: '<svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M9.5 9a2.5 2.5 0 113 2.4V13"/><circle cx="12" cy="16.5" r=".9" fill="currentColor" stroke="none"/></svg>'
+  };
+
+  function tabs(on) {
+    var t = CFG.tabs;
+    var one = function (k, nm) {
+      return '<button type="button" data-tab="' + k + '" class="' + (on === k ? 'on' : '') + '">'
+        + '<span class="ico" aria-hidden="true">' + ICON[k] + '</span><span class="nm">' + esc(nm) + '</span></button>';
+    };
+    return '<div class="tabs">' + one('pass', t.pass) + one('fish', t.fish) + one('quiz', t.quiz) + '</div>';
+  }
+
+  /* 여권 카드 — 빈 칸은 붉은 선화, 받은 칸은 컬러 삽화 */
+  function passCard(pop) {
+    var cells = '';
+    mains().forEach(function (st) {
+      var on = got(st.key);
+      cells += '<div class="cell ' + (on ? 'on' : 'off') + (pop === st.key ? ' pop' : '') + '">'
+        + '<img src="' + A + 'stamp/' + st.key + (on ? '-on' : '-off') + '.webp" alt="' + esc(st.name) + '"></div>';
+    });
+    var bk = S.bonus;
+    cells += '<div class="cell ' + (bk ? 'on' : 'off') + (pop && pop === bk ? ' pop' : '') + '">'
+      + '<img src="' + A + 'stamp/' + (bk ? bk + '-on' : 'bonus-off') + '.webp" alt="보너스"></div>';
+
+    return '<div class="pass">'
+      + '<div class="pass-top"><b class="serif">' + esc(CFG.ui.passTitle) + '</b>'
+      + '<span>' + count() + ' / ' + total() + '</span></div>'
+      + '<div class="cells">' + cells + '</div></div>';
+  }
+
+  var V = {};
+
+  /* P00 시작 */
+  V.start = function () {
+    return '<div class="hero"><img src="' + A + 'hero.webp" alt=""></div>'
+      + '<div class="start-mid"><h1 class="serif">' + esc(CFG.ui.passTitle) + '</h1>'
+      + '<p>제주 바다를 따라 도장을 모아 보세요.</p></div>'
+      + '<div class="start-rule"><b>기본 도장 4개 &nbsp;+&nbsp; 보너스 1개</b>'
+      + '<span>' + esc(CFG.notice) + '</span></div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn" data-act="new">바당 여권 시작</button>';
+  };
+
+  /* P01 닉네임 */
+  V.nick = function () {
+    return bar('닉네임 입력', 'start')
+      + '<p class="kicker">여권 발급</p>'
+      + '<h1 class="h1 serif">닉네임 입력</h1>'
+      + '<p class="lead">여권에 표시할 이름이에요.</p>'
+      + '<p class="label">닉네임</p>'
+      + '<div class="field"><input id="nick" type="text" maxlength="8" autocomplete="off"'
+      + ' placeholder="닉네임을 입력해 주세요" value="' + esc(S.nickname) + '"></div>'
+      + '<p class="help">행사에서 사용할 이름을 입력해 주세요.</p>'
+      + '<p class="err" id="err"></p>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn flat" data-act="save-nick">여권 만들기</button>';
+  };
+
+  /* P03 내 여권 */
+  V.pass = function (pop) {
+    var done = isDone();
+    var st = nextStamp();
+    var when = '';
+    if (st && st.key === 'kitchen' && CFG.kitchen.rounds.length) {
+      when = '<i>다음 회차 ' + esc(CFG.kitchen.rounds[nextRound(CFG.kitchen.rounds)].time) + ' · 번호표는 30분 전</i>';
+    }
+    var c = CFG.chips;
+    return '<div class="brandmark"><b class="serif">바당마켓</b></div>'
+      + passCard(pop)
+      + (done ? '' :
+        (st && st.key === 'bonus'
+          ? ''
+          : '<div class="nextbox"><small>' + esc(CFG.ui.nextLabel) + '</small>'
+            + '<b>' + esc(st ? st.at + '부터 둘러보세요' : '') + '</b>' + when + '</div>')
+        + '<div class="chips">'
+        + '<button type="button" data-go="bonus">' + esc(c.bonus) + ' →</button>'
+        + '<button type="button" data-go="finishinfo">' + esc(c.finish) + ' →</button>'
+        + '<button type="button" data-go="tide">' + esc(c.tide) + ' →</button>'
+        + '</div>')
+      + '<div class="grow"></div>'
+      + (done
+        ? '<button type="button" class="btn orange" data-go="finishinfo">' + esc(CFG.ui.redeemBtn) + '</button>'
+        : (st && st.key === 'bonus'
+          ? '<button type="button" class="btn orange" data-go="bonus">' + esc(CFG.ui.bonusBtn) + '</button>'
+          : '<button type="button" class="btn" data-act="scan">' + esc(CFG.ui.scanBtn) + '</button>'))
+      + tabs('pass');
+  };
+
+  /* 도장 적립 직후 */
+  V.stamped = function (st) {
+    return '<div class="brandmark"><b class="serif">바당마켓</b></div>'
+      + passCard(st.key)
+      + '<div class="nextbox"><small>도장을 받았어요</small><b>' + esc(st.name) + '</b></div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn" data-go="pass">여정 이어 가기</button>'
+      + tabs('pass');
+  };
+
+  /* P11 보너스 장소 선택 */
+  V.bonus = function () {
+    var b = CFG.bonus, rows = '';
+    b.items.forEach(function (it) {
+      var mine = S.bonus === it.key;
+      rows += '<div class="pickcard">'
+        + '<span class="ph"><img src="' + A + 'stamp/' + it.key + '-on.webp" alt=""></span>'
+        + '<span class="tx"><span class="no"><em>›</em>' + esc(it.no) + ' / ' + esc(it.kind) + '</span>'
+        + '<b>' + esc(it.name) + (mine ? ' ✓' : '') + '</b>'
+        + '<p>' + esc(it.lines.join('\n')).split('\n').join('<br>') + '</p></span></div>';
+    });
+    return bar('보너스 장소 선택', 'pass')
+      + '<p class="kicker">' + esc(b.pick) + '</p>'
+      + '<h1 class="h1 serif">' + esc(b.title) + '</h1>'
+      + '<p class="lead">' + esc(b.lead) + '</p>'
+      + rows
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+  };
+
+  /* 완주 및 교환 (P16 · P19 · P20) */
+  V.finishinfo = function () {
+    var done = isDone(), used = !!S.redeemedAt;
+    if (!done) {
+      return bar('완주 및 교환', 'pass')
+        + '<p class="kicker">완주까지</p>'
+        + '<h1 class="h1 serif">도장이 ' + (total() - count()) + '개 남았어요</h1>'
+        + '<p class="lead">도장 5개를 모으면 불턱에서 설문을 하고, 바당 좌판에서 굿즈로 바꿔 드려요.</p>'
+        + '<div class="grow"></div>'
+        + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+    }
+    return bar(used ? '굿즈 교환 완료' : '완주 및 교환', 'pass')
+      + '<p class="kicker">5 / 5</p>'
+      + '<h1 class="h1 serif">' + (used ? '교환을 마쳤어요' : '폭삭 속았수다') + '</h1>'
+      + '<p class="lead">' + (used ? '제주 바당 마켓을 끝까지 둘러봐 주셔서 고맙습니다.'
+        : '설문을 마치고 불턱 스태프에게 이 화면을 보여 주세요.') + '</p>'
+      + '<div class="ticket' + (used ? ' used' : '') + '"><b>굿즈 교환권 1장</b>'
+      + '<span>' + (used ? '교환 완료 · ' + hhmm(S.redeemedAt) : '바당 좌판 굿즈 데스크에서 보여 주세요') + '</span></div>'
+      + '<div class="grow"></div>'
+      + (used ? '' : '<button type="button" class="btn orange" data-act="survey">' + esc(CFG.survey.label) + '</button>')
+      + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+  };
+
+  /* 차롱 카드 */
+  V.tide = function () {
+    var r = CFG.tide, at = nextRound(r.rounds), rows = '';
+    r.rounds.forEach(function (x, i) {
+      rows += '<div class="row' + (i === at ? ' on' : '') + '"><span class="t">' + esc(x.time) + '</span>'
+        + '<span class="d"><small>' + esc(x.tide) + '</small><b>' + esc(x.fish) + '</b></span>'
+        + (i === at ? '<span class="pill">다음</span>' : '') + '</div>';
+    });
+    return bar('차롱 카드', 'pass')
+      + '<p class="kicker">물때</p><h1 class="h1 serif">차롱 카트</h1>'
+      + '<p class="lead">' + esc(r.lead) + '</p>'
+      + '<div class="rows">' + rows + '</div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+  };
+
+  /* 해녀 부엌 회차 */
+  V.kitchen = function () {
+    var k = CFG.kitchen, at = nextRound(k.rounds), rows = '';
+    k.rounds.forEach(function (x, i) {
+      rows += '<div class="row' + (i === at ? ' on' : '') + '"><span class="t">' + esc(x.time) + '</span>'
+        + '<span class="d"><small>' + esc(k.lead) + '</small><b>' + esc(x.seats) + '명</b></span>'
+        + (i === at ? '<span class="pill">다음</span>' : '') + '</div>';
+    });
+    return bar('해녀 부엌 회차', 'pass')
+      + '<p class="kicker">회차 안내</p><h1 class="h1 serif">해녀 부엌</h1>'
+      + '<p class="lead">' + esc(k.note) + '</p>'
+      + '<div class="rows">' + rows + '</div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+  };
+
+  /* M12 어종 목록 */
+  V.fishlist = function () {
+    var g = '';
+    CFG.fish.forEach(function (f) {
+      g += '<button type="button" data-fish="' + esc(f.id) + '">'
+        + '<img src="' + A + 'fish/' + esc(f.id) + '-thumb.webp" alt="">'
+        + '<b>' + esc(f.name) + '</b><small>' + esc(f.from || '') + '</small></button>';
+    });
+    return bar(CFG.ui.passTitle, 'pass')
+      + '<div class="fishhead"><span class="tx">'
+      + '<p class="kicker">제주 바다</p><h1 class="h1 serif">어종 카드 ' + CFG.fish.length + '종</h1>'
+      + '<p class="lead">바당 창에서 만난 수산물을 다시 살펴보세요.</p></span>'
+      + '<span class="ph"><img src="' + A + 'stamp/jwapan-on.webp" alt=""></span></div>'
+      + '<div class="fishgrid">' + g + '</div>'
+      + '<div class="grow"></div>' + tabs('fish');
+  };
+
+  /* M13 · F02~F08 어종 카드 */
+  V.fish = function (id) {
+    var i = 0;
+    CFG.fish.forEach(function (f, n) { if (f.id === id) i = n; });
+    var f = CFG.fish[i];
+    if (!f) return V.fishlist();
+    return bar(CFG.ui.fishCard, 'fishlist', CFG.ui.fishCard + ' ' + (i + 1) + ' / ' + CFG.fish.length)
+      + '<h1 class="h1 serif" style="margin-top:16px">' + esc(f.name) + '</h1>'
+      /* 카드는 디자이너가 만든 그림 한 장을 그대로 씁니다 (1440×2080 원본).
+         이름·설명 글씨도 그림 안에 들어 있어, 글을 고치려면 그림을 새로 받아야 합니다.
+         config 의 lines 는 목록과 읽어 주기(alt)에 씁니다. */
+      + '<div class="card"><img src="' + A + 'fish/' + esc(f.id) + '.webp"'
+      + ' alt="' + esc(f.name + '. ' + f.lines.join(' ')) + '"></div>'
+      + '<button type="button" class="btn ghost" data-fish="' + esc(CFG.fish[(i + 1) % CFG.fish.length].id) + '">'
+      + esc(CFG.ui.fishNext) + '</button>'
+      + (CFG.shop.url ? '<button type="button" class="btn ghost" data-act="shop">' + esc(CFG.ui.shopBtn) + '</button>' : '')
+      + '<div class="grow"></div>' + tabs('fish');
+  };
+
+  /* M14 · Q · QC · QF 퀴즈 */
+  var qAt = 0, qHit = 0, qMode = 'ask';   // ask | right | hint | done
+
+  V.quiz = function () {
+    var Q = CFG.quiz, items = Q.items;
+
+    if (qMode === 'done') {
+      return bar(Q.title, 'pass')
+        + '<p class="kicker">' + esc(Q.label) + '</p>'
+        + '<h1 class="h1 serif">퀴즈를 마쳤어요</h1>'
+        + '<p class="lead">' + items.length + '문제 중 ' + qHit + '문제를 맞히셨어요.</p>'
+        + '<div class="grow"></div>'
+        + '<button type="button" class="btn ghost" data-act="quiz-again">다시 풀기</button>'
+        + '<button type="button" class="btn" data-go="pass">' + esc(CFG.ui.backPass) + '</button>'
+        + tabs('quiz');
+    }
+
+    var it = items[qAt];
+    var no = ('0' + (qAt + 1)).slice(-2) + ' / ' + ('0' + items.length).slice(-2);
+    var last = qAt === items.length - 1;
+
+    if (qMode === 'right') {
+      return bar((Q.rightBar || '퀴즈 정답') + ' ' + (qAt + 1), 'quiz-back')
+        + '<p class="kicker">' + esc(Q.label) + ' &nbsp;/&nbsp; ' + no + '</p>'
+        + '<h1 class="h1 serif">' + esc(Q.rightTitle) + '</h1>'
+        + '<div class="box right"><span class="tag"><em>✓</em>' + esc(Q.rightLabel) + '</span>'
+        + '<b>' + esc(it.word) + '</b><p>' + esc(it.why) + '</p></div>'
+        + '<div class="grow"></div>'
+        + '<button type="button" class="btn" data-act="quiz-next">' + esc(last ? Q.btnLast : Q.btnNext) + '</button>';
+    }
+
+    if (qMode === 'hint') {
+      return bar(Q.retryTitle + ' ' + (qAt + 1), 'quiz-back')
+        + '<p class="kicker">' + esc(Q.label) + ' &nbsp;/&nbsp; ' + no + '</p>'
+        + '<h1 class="h1 serif">' + esc(it.q) + '</h1>'
+        + '<div class="box hint"><span class="tag"><em>›</em>' + esc(Q.hintLabel) + '</span>'
+        + '<b>' + esc(Q.hintTitle) + '</b><p>' + esc(it.hint) + '</p></div>'
+        + '<div class="grow"></div>'
+        + '<button type="button" class="btn" data-act="quiz-retry">' + esc(Q.btnRetry) + '</button>';
+    }
+
+    var opts = '';
+    it.options.forEach(function (o, i) { opts += '<button type="button" data-opt="' + i + '">' + esc(o) + '</button>'; });
+    return bar(CFG.ui.passTitle, 'pass')
+      + '<p class="kicker">' + esc(Q.label) + ' &nbsp;/&nbsp; ' + no + '</p>'
+      + '<h1 class="h1 serif">' + esc(it.q) + '</h1>'
+      + '<div class="opts">' + opts + '</div>'
+      + '<div class="grow"></div>' + tabs('quiz');
+  };
+
+  /* ── 그리기 ───────────────────────────── */
+
+  var view = 'pass', arg = null;
+
+  function render() {
+    var html;
+    if (view === 'start') html = V.start();
+    else if (view === 'nick') html = V.nick();
+    else if (view === 'stamped') html = V.stamped(arg);
+    else if (view === 'bonus') html = V.bonus();
+    else if (view === 'finishinfo') html = V.finishinfo();
+    else if (view === 'tide') html = V.tide();
+    else if (view === 'kitchen') html = V.kitchen();
+    else if (view === 'fishlist') html = V.fishlist();
+    else if (view === 'fish') html = V.fish(arg);
+    else if (view === 'quiz') html = V.quiz();
+    else if (!hasPass()) html = V.start();
+    else html = V.pass(arg);
+
+    app.innerHTML = html;
+    arg = null;
+
+    var nick = $('#nick');
+    if (nick) setTimeout(function () { nick.focus(); }, 60);
+  }
+
+  function go(v, a) { view = v; arg = a || null; render(); window.scrollTo(0, 0); }
+
+  /* ── 누르기 ───────────────────────────── */
+
+  app.addEventListener('click', function (e) {
+    var b = e.target.closest('button');
+    if (!b) return;
+    var d = b.dataset;
+
+    if (d.tab) { go(d.tab === 'pass' ? 'pass' : d.tab === 'fish' ? 'fishlist' : 'quiz'); return; }
+    if (d.fish) { go('fish', d.fish); return; }
+    if (d.go === 'quiz-back') { qMode = 'ask'; go('quiz'); return; }
+    if (d.go) { go(d.go); return; }
+
+    if (d.act === 'new') { go('nick'); return; }
+    if (d.act === 'scan') { location.href = BASE + 'scan/'; return; }
+
+    if (d.act === 'save-nick') {
+      var el = $('#nick'), err = $('#err');
+      var v = (el.value || '').replace(/\s/g, '');
+      if (v.length < 2 || v.length > 8) { err.textContent = '2~8자로 적어 주세요'; el.focus(); return; }
+      if (!/^[가-힣a-zA-Z0-9]+$/.test(v)) { err.textContent = '한글, 영문, 숫자만 쓸 수 있어요'; el.focus(); return; }
+      if (bad(v)) { err.textContent = '쓸 수 없는 말이 들어 있어요'; el.focus(); return; }
+      S.nickname = v;
+      if (!save()) toast('이 창에서는 기록이 저장되지 않아요. 일반 창으로 열어 주세요');
+      if (pending) { var p = pending; pending = null; award(p.key); return; }
+      go('pass');
+      return;
+    }
+
+    if (d.act === 'survey') {
+      if (!CFG.survey.url) { toast('설문 주소가 아직 준비되지 않았어요'); return; }
+      window.open(CFG.survey.url, '_blank', 'noopener'); return;
+    }
+    if (d.act === 'shop') { window.open(CFG.shop.url, '_blank', 'noopener'); return; }
+
+    if (d.act === 'quiz-again') { qAt = 0; qHit = 0; qMode = 'ask'; render(); return; }
+    if (d.act === 'quiz-retry') { qMode = 'ask'; render(); return; }
+    if (d.act === 'quiz-next') {
+      if (qAt >= CFG.quiz.items.length - 1) { qMode = 'done'; } else { qAt++; qMode = 'ask'; }
+      render(); return;
+    }
+    if (d.opt !== undefined && qMode === 'ask') {
+      if (+d.opt === CFG.quiz.items[qAt].answer) { qHit++; qMode = 'right'; } else { qMode = 'hint'; }
+      render(); return;
+    }
+  });
+
+  var BAD = ['시발', '씨발', '개새', '병신', '좆', '섹스', 'fuck', 'shit', 'sex'];
+  function bad(v) { var s = v.toLowerCase(); return BAD.some(function (w) { return s.indexOf(w) >= 0; }); }
+
+  /* ── 도장 ─────────────────────────────── */
+
+  var pending = null;
+
+  function award(key) {
+    var st = CFG.stamps.filter(function (x) { return x.key === key; })[0];
+    if (!st) { toast(say('badCode')); go('pass'); return; }
+    if (st.bonus) {
+      if (S.bonus && S.bonus !== key) { toast(say('bonusDone')); go('pass'); return; }
+      if (S.bonus === key) { toast(say('already')); go('pass'); return; }
+      S.bonus = key;
+    } else if (got(key)) { toast(say('already')); go('pass'); return; }
+    S.stamps[key] = Date.now();
+    save();
+    go('stamped', st);
+  }
+
+  /* ── 시작 ─────────────────────────────── */
+
+  fetch(BASE + 'config/content.json', { cache: 'no-cache' })
+    .then(function (r) { return r.json(); })
+    .then(function (d) {
+      CFG = d;
+
+      if (ROUTE === 'fish')    { go('fish', B.id); return; }
+      if (ROUTE === 'quiz')    { go('quiz'); return; }
+      if (ROUTE === 'tide')    { go('tide'); return; }
+      if (ROUTE === 'kitchen') { go('kitchen'); return; }
+
+      if (ROUTE === 'stamp' || ROUTE === 'finish' || ROUTE === 'redeem') {
+        var key = ROUTE === 'stamp' ? B.key : ROUTE;
+        if (!codeOk(key, B.code || '')) { toast(say('badCode')); go(hasPass() ? 'pass' : 'start'); return; }
+
+        if (!hasPass()) {
+          if (ROUTE === 'stamp') { pending = { key: key }; go('nick'); return; }
+          toast(say('left', { n: total() })); go('start'); return;
+        }
+        if (ROUTE === 'stamp') { award(key); return; }
+        if (ROUTE === 'finish') {
+          if (!isDone()) { toast(say('left', { n: total() - count() })); go('pass'); return; }
+          if (!S.finishedAt) { S.finishedAt = Date.now(); save(); }
+          go('finishinfo'); return;
+        }
+        if (ROUTE === 'redeem') {
+          if (!isDone()) { toast(say('notFinished')); go('pass'); return; }
+          if (S.redeemedAt) { toast(say('redeemed')); go('finishinfo'); return; }
+          S.redeemedAt = Date.now(); save(); go('finishinfo'); return;
+        }
+        return;
+      }
+
+      go(hasPass() ? 'pass' : 'start');
+    })
+    .catch(function () {
+      app.innerHTML = '<div class="brandmark"><b class="serif">바당마켓</b></div>'
+        + '<h1 class="h1 serif">잠시 뒤 다시 열어 주세요</h1>'
+        + '<p class="lead">내용을 불러오지 못했어요. 스태프에게 알려 주세요.</p>';
+    });
+
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register(BASE + 'sw.js').catch(function () {});
+  }
+})();
