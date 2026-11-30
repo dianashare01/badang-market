@@ -301,26 +301,33 @@
         + '<span class="d"><small>' + esc(x.tide) + '</small><b>' + esc(x.fish) + '</b></span>'
         + (i === at ? '<span class="pill">다음</span>' : '') + '</div>';
     });
+    /* 17시에는 바당 좌판 간조 타임세일이 함께 있습니다 (리플릿) */
+    var ex = r.extra
+      ? '<div class="row"><span class="t">' + esc(r.extra.time) + '</span>'
+        + '<span class="d"><small>' + esc(r.extra.label) + '</small><b>' + esc(r.extra.text) + '</b></span></div>'
+      : '';
     return bar('차롱 카드', 'pass')
       + '<p class="kicker">물때</p><h1 class="h1 serif">차롱 카트</h1>'
       + '<p class="lead">' + esc(r.lead) + '</p>'
-      + '<div class="rows">' + rows + '</div>'
+      + '<div class="rows">' + rows + ex + '</div>'
       + '<div class="grow"></div>'
       + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
   };
 
-  /* 해녀 부엌 회차 */
+  /* 해녀 부엌 회차 — 회차마다 만드는 것이 다릅니다 (리플릿 「물때·회차표」) */
   V.kitchen = function () {
     var k = CFG.kitchen, at = nextRound(k.rounds), rows = '';
     k.rounds.forEach(function (x, i) {
       rows += '<div class="row' + (i === at ? ' on' : '') + '"><span class="t">' + esc(x.time) + '</span>'
-        + '<span class="d"><small>' + esc(k.lead) + '</small><b>' + esc(x.seats) + '명</b></span>'
+        + '<span class="d"><small>' + esc((x.no ? x.no + ' ' : '') + '회차') + '</small>'
+        + '<b>' + esc(x.make || (x.seats + '명')) + '</b></span>'
         + (i === at ? '<span class="pill">다음</span>' : '') + '</div>';
     });
     return bar('해녀 부엌 회차', 'pass')
-      + '<p class="kicker">회차 안내</p><h1 class="h1 serif">해녀 부엌</h1>'
+      + '<p class="kicker">' + esc(k.lead) + '</p><h1 class="h1 serif">해녀 부엌</h1>'
       + '<p class="lead">' + esc(k.note) + '</p>'
       + '<div class="rows">' + rows + '</div>'
+      + (k.openDay ? '<p class="note" style="text-align:left;margin-top:14px">' + esc(k.openDay) + '</p>' : '')
       + '<div class="grow"></div>'
       + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
   };

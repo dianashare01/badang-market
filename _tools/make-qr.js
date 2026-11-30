@@ -44,17 +44,25 @@ cfg.fish.forEach((f, i) => {
   list.push([`Q-12-${i + 1}`, `어종_${f.name}`, '어종 카드 뒷면, 차롱 카트', `/fish/${f.id}/`]);
 });
 
-/* 아직 주소가 정해지지 않은 것 */
-const missing = [
-  ['Q-09', '완주 설문',  '구글폼 주소',              'config/content.json 의 survey.url'],
-  ['Q-10', '대기 등록',  '웨이팅 서비스 주소',        '웨이팅 업체에서 받는 주소'],
-  ['Q-13', '수협쇼핑',   '조합관 주소 + UTM',        'config/content.json 의 shop.url'],
+/* 바깥 서비스로 가는 QR — 주소가 설정에 들어와 있으면 같이 만듭니다 */
+const OUTSIDE = [
+  ['Q-09', '완주설문',  'A5 스탠드 2, 불턱 데스크', (cfg.survey || {}).url],
+  ['Q-13', '수협쇼핑',  '가격표 POP, 매대',        (cfg.shop || {}).url],
 ];
+
+const missing = [
+  ['Q-10', '대기 등록', '웨이팅 서비스 주소', '웨이팅 업체에서 받는 주소'],
+];
+OUTSIDE.forEach(([no, name, where, url]) => {
+  if (!url) missing.push([no, name, '주소 없음', 'config/content.json']);
+});
 
 (async () => {
   const made = [];
-  for (const [no, name, where, p] of list) {
-    const url = BASE + p;
+  const jobs = list.map(([no, name, where, p]) => [no, name, where, BASE + p])
+    .concat(OUTSIDE.filter(([, , , u]) => !!u).map(([no, name, where, u]) => [no, name, where, u]));
+
+  for (const [no, name, where, url] of jobs) {
     const stem = `${no}_${name}`;
     // 여백(quiet zone) 4칸, 복구 수준 H — 일부 가려지거나 더러워져도 읽힙니다
     const opt = { margin: 4, errorCorrectionLevel: 'H', color: { dark: '#1F3A6E', light: '#FFFFFF' } };
