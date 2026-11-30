@@ -1,7 +1,6 @@
 {
   "_읽어주세요": "현장에서 고치는 값은 전부 이 파일 하나에 모여 있습니다. 고친 뒤 다시 올리기만 하면 됩니다.",
   "_아직_확정_안_된_것": [
-    "shop.url — 수협쇼핑 조합관 주소(UTM 포함). 전달서 20쪽 확인사항 6번",
     "tide.rounds[0].tide — 11:00 밀물은 리플릿에도 (안) 으로 적혀 있습니다"
   ],
   "event": {
@@ -287,10 +286,6 @@
     "redeemed": "이미 교환하셨어요",
     "notFinished": "먼저 도장 5개를 모아 주세요"
   },
-  "shop": {
-    "label": "수협쇼핑에서 만나기",
-    "url": ""
-  },
   "survey": {
     "label": "설문 하러 가기",
     "url": "https://docs.google.com/forms/d/e/1FAIpQLSdLhVHgFrsmG8-lLEUrSNp9ezNy9wDVjCCnClt2IIpmtng1Iw/viewform"
@@ -352,8 +347,7 @@
     "redeemBtn": "굿즈 교환하기",
     "backPass": "내 여권 보기",
     "fishCard": "어종 카드",
-    "fishNext": "다음 어종 보기",
-    "shopBtn": "수협쇼핑 안내"
+    "fishNext": "다음 어종 보기"
   },
   "admin": {
     "_note": "확인코드 숫자는 적지 않고 흩뜨린 값만 둡니다. 이 저장소는 공개라 숫자를 적으면 누구나 봅니다. 바꾸려면 node _tools/admin-code.js <새 코드>",
@@ -367,5 +361,6 @@
     "resetAgain": "정말 지울까요? 한 번 더 누르세요",
     "done": "지웠습니다",
     "close": "닫기"
-  }
+  },
+  "_뺀것": "수협쇼핑(Q-13)과 대기 등록(Q-10)은 2026-11-30 기획 결정으로 빠졌습니다."
 }

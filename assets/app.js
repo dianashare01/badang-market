@@ -364,7 +364,6 @@
       + ' alt="' + esc(f.name + '. ' + f.lines.join(' ')) + '"></div>'
       + '<button type="button" class="btn ghost" data-fish="' + esc(CFG.fish[(i + 1) % CFG.fish.length].id) + '">'
       + esc(CFG.ui.fishNext) + '</button>'
-      + (CFG.shop.url ? '<button type="button" class="btn ghost" data-act="shop">' + esc(CFG.ui.shopBtn) + '</button>' : '')
       + '<div class="grow"></div>' + tabs('fish');
   };
 
@@ -479,7 +478,6 @@
       if (!CFG.survey.url) { toast('설문 주소가 아직 준비되지 않았어요'); return; }
       window.open(CFG.survey.url, '_blank', 'noopener'); return;
     }
-    if (d.act === 'shop') { window.open(CFG.shop.url, '_blank', 'noopener'); return; }
 
     if (d.act === 'quiz-again') { qAt = 0; qHit = 0; qMode = 'ask'; render(); return; }
     if (d.act === 'quiz-retry') { qMode = 'ask'; render(); return; }

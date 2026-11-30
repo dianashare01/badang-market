@@ -7,8 +7,7 @@
  * 결과: _tools/qr/ 에 SVG(인쇄용, 여백 포함)와 PNG(확인용) 가 함께 나옵니다.
  * 파일 이름은 「Q-01_도장1_바당창」 처럼 전달서 번호를 그대로 씁니다.
  *
- * 주소가 정해지기 전인 QR 세 개(Q-09 설문, Q-10 대기 등록, Q-13 수협쇼핑)는
- * 만들지 않고 아래에 「아직 주소 없음」으로 알려 줍니다.
+ * 수협쇼핑(Q-13)과 대기 등록(Q-10)은 2026-11-30 기획 결정으로 빠졌습니다.
  */
 
 const fs = require('fs');
@@ -47,12 +46,9 @@ cfg.fish.forEach((f, i) => {
 /* 바깥 서비스로 가는 QR — 주소가 설정에 들어와 있으면 같이 만듭니다 */
 const OUTSIDE = [
   ['Q-09', '완주설문',  'A5 스탠드 2, 불턱 데스크', (cfg.survey || {}).url],
-  ['Q-13', '수협쇼핑',  '가격표 POP, 매대',        (cfg.shop || {}).url],
 ];
 
-const missing = [
-  ['Q-10', '대기 등록', '웨이팅 서비스 주소', '웨이팅 업체에서 받는 주소'],
-];
+const missing = [];
 OUTSIDE.forEach(([no, name, where, url]) => {
   if (!url) missing.push([no, name, '주소 없음', 'config/content.json']);
 });
@@ -80,9 +76,11 @@ OUTSIDE.forEach(([no, name, where, url]) => {
     console.log('  ' + m.no.padEnd(8) + m.name.padEnd(16) + m.url);
     console.log('  ' + ' '.repeat(8) + m.where);
   });
-  console.log('\n⚠ 아직 주소가 없어 못 만든 것 — 주소를 받으면 알려 주세요');
-  missing.forEach(([no, name, what, where]) => {
-    console.log('  ' + no.padEnd(8) + name.padEnd(14) + what + '  ← ' + where);
-  });
+  if (missing.length) {
+    console.log('\n⚠ 아직 주소가 없어 못 만든 것 — 주소를 받으면 알려 주세요');
+    missing.forEach(([no, name, what, where]) => {
+      console.log('  ' + no.padEnd(8) + name.padEnd(14) + what + '  ← ' + where);
+    });
+  }
   console.log('\n디자이너에게 보낼 것: _tools/qr/ 의 SVG 전부 + _주소표.csv\n');
 })();
