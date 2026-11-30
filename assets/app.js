@@ -113,7 +113,14 @@
       + (back ? '<button type="button" class="back" data-go="' + back + '" aria-label="뒤로">‹</button>' : '')
       + '<span class="ttl">' + esc(title) + '</span>'
       + '<span class="right">' + esc(right == null ? CFG.ui.brand : right) + '</span>'
+      + tapzone()
       + '</div>';
+  }
+
+  /* 운영요원용 — 오른쪽 위를 세 번 누르면 확인코드 창이 열립니다.
+     손님 눈에는 아무것도 없습니다. */
+  function tapzone() {
+    return '<button type="button" class="tapzone" data-act="tap" aria-hidden="true" tabindex="-1"></button>';
   }
 
   /* 아래 탭 — 시안의 선 아이콘 (여권 · 어종 · 퀴즈) */
@@ -187,7 +194,7 @@
       when = '<i>다음 회차 ' + esc(CFG.kitchen.rounds[nextRound(CFG.kitchen.rounds)].time) + ' · 번호표는 30분 전</i>';
     }
     var c = CFG.chips;
-    return '<div class="brandmark"><b class="serif">바당마켓</b></div>'
+    return '<div class="brandmark"><b class="serif">바당마켓</b>' + tapzone() + '</div>'
       + passCard(pop)
       + (done ? '' :
         (st && st.key === 'bonus'
@@ -210,7 +217,7 @@
 
   /* 도장 적립 직후 */
   V.stamped = function (st) {
-    return '<div class="brandmark"><b class="serif">바당마켓</b></div>'
+    return '<div class="brandmark"><b class="serif">바당마켓</b>' + tapzone() + '</div>'
       + passCard(st.key)
       + '<div class="nextbox"><small>도장을 받았어요</small><b>' + esc(st.name) + '</b></div>'
       + '<div class="grow"></div>'
@@ -238,10 +245,16 @@
       + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
   };
 
-  /* 완주 및 교환 (P16 · P19 · P20) */
+  /* 완주 및 교환 — 세 단계입니다 (설계 P16 · P19 · P20)
+   *
+   *   도장 5개      → P16 완주 설문 시작. 아직 교환권은 없습니다
+   *   완주 QR       → P19 교환권 (사용 전). 불턱 스태프가 설문을 확인한 뒤 찍게 합니다
+   *   교환 완료 QR  → P20 교환권 회색 + 시각. 굿즈 데스크에서 굿즈를 건넨 뒤 찍게 합니다
+   *
+   * 교환권을 손님 혼자 띄울 수 없게 하는 것이 이 단계의 목적입니다.
+   */
   V.finishinfo = function () {
-    var done = isDone(), used = !!S.redeemedAt;
-    if (!done) {
+    if (!isDone()) {
       return bar('완주 및 교환', 'pass')
         + '<p class="kicker">완주까지</p>'
         + '<h1 class="h1 serif">도장이 ' + (total() - count()) + '개 남았어요</h1>'
@@ -249,15 +262,34 @@
         + '<div class="grow"></div>'
         + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
     }
-    return bar(used ? '굿즈 교환 완료' : '완주 및 교환', 'pass')
+
+    /* P16 — 완주 QR 을 아직 안 찍은 상태 */
+    if (!S.finishedAt) {
+      return bar('완주 설문 시작', 'pass')
+        + '<p class="kicker">기본 4 / 4 &nbsp;+&nbsp; 보너스 1 / 1</p>'
+        + '<h1 class="h1 serif">도장을 다 모았어요</h1>'
+        + '<p class="lead">설문에 답하고 불턱 데스크에서 완주 확인을 받아 주세요.</p>'
+        + '<div class="steps">'
+        + '<div class="step"><b>1. 설문 응답 5문항</b>'
+        + '<p>약 60초가 걸립니다. 제출한 뒤 여권으로 돌아와 주세요.</p></div>'
+        + '<div class="step"><b>2. 불턱 데스크 확인</b>'
+        + '<p>담당자가 설문 응답을 확인한 뒤 굿즈 교환권을 안내해요.</p></div>'
+        + '</div>'
+        + '<div class="grow"></div>'
+        + '<button type="button" class="btn" data-act="survey">완주 설문 열기</button>'
+        + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+    }
+
+    /* P19 · P20 — 완주 QR 을 찍은 뒤 */
+    var used = !!S.redeemedAt;
+    return bar(used ? '굿즈 교환 완료' : '굿즈 교환권', 'pass')
       + '<p class="kicker">5 / 5</p>'
       + '<h1 class="h1 serif">' + (used ? '교환을 마쳤어요' : '폭삭 속았수다') + '</h1>'
       + '<p class="lead">' + (used ? '제주 바당 마켓을 끝까지 둘러봐 주셔서 고맙습니다.'
-        : '설문을 마치고 불턱 스태프에게 이 화면을 보여 주세요.') + '</p>'
+        : '바당 좌판 굿즈 데스크에서 이 화면을 보여 주세요.') + '</p>'
       + '<div class="ticket' + (used ? ' used' : '') + '"><b>굿즈 교환권 1장</b>'
-      + '<span>' + (used ? '교환 완료 · ' + hhmm(S.redeemedAt) : '바당 좌판 굿즈 데스크에서 보여 주세요') + '</span></div>'
+      + '<span>' + (used ? '교환 완료 · ' + hhmm(S.redeemedAt) : '사용 전') + '</span></div>'
       + '<div class="grow"></div>'
-      + (used ? '' : '<button type="button" class="btn orange" data-act="survey">' + esc(CFG.survey.label) + '</button>')
       + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
   };
 
@@ -419,6 +451,7 @@
     if (d.go === 'quiz-back') { qMode = 'ask'; go('quiz'); return; }
     if (d.go) { go(d.go); return; }
 
+    if (d.act === 'tap') { onTap(); return; }
     if (d.act === 'new') { go('nick'); return; }
     if (d.act === 'scan') { location.href = BASE + 'scan/'; return; }
 
@@ -455,6 +488,73 @@
 
   var BAD = ['시발', '씨발', '개새', '병신', '좆', '섹스', 'fuck', 'shit', 'sex'];
   function bad(v) { var s = v.toLowerCase(); return BAD.some(function (w) { return s.indexOf(w) >= 0; }); }
+
+  /* ── 운영요원 확인 ────────────────────── */
+  /* 오른쪽 위를 정해진 횟수만큼 빠르게 누르면 창이 열립니다.
+     코드는 흩뜨린 값으로만 맞춰 봅니다 — 숫자는 어느 파일에도 없습니다. */
+
+  var taps = 0, tapT = 0, box = null, armed = false;
+
+  function onTap() {
+    clearTimeout(tapT);
+    taps++;
+    tapT = setTimeout(function () { taps = 0; }, 1200);
+    if (taps < (CFG.admin.taps || 3)) return;
+    taps = 0;
+    openAdmin();
+  }
+
+  function closeAdmin() {
+    if (box) { box.remove(); box = null; }
+    armed = false;
+  }
+
+  function openAdmin() {
+    if (box) return;
+    var A2 = CFG.admin;
+    box = document.createElement('div');
+    box.className = 'sheet';
+    box.innerHTML = '<div class="sheet-box">'
+      + '<b>' + esc(A2.title) + '</b>'
+      + '<p class="label" style="margin-top:14px">' + esc(A2.label) + '</p>'
+      + '<div class="field"><input id="acode" type="tel" inputmode="numeric" maxlength="8"'
+      + ' autocomplete="off" placeholder="' + esc(A2.ph) + '"></div>'
+      + '<p class="err" id="aerr"></p>'
+      + '<button type="button" class="btn" id="aok">확인</button>'
+      + '<button type="button" class="btn ghost" id="ax">' + esc(A2.close) + '</button>'
+      + '</div>';
+    document.body.appendChild(box);
+
+    var input = $('#acode', box);
+    setTimeout(function () { input.focus(); }, 60);
+
+    $('#ax', box).addEventListener('click', closeAdmin);
+    box.addEventListener('click', function (e) { if (e.target === box) closeAdmin(); });
+
+    $('#aok', box).addEventListener('click', function () {
+      var err = $('#aerr', box);
+      if (hash8((input.value || '').trim()) !== A2.codeKey) {
+        err.textContent = A2.bad; input.value = ''; input.focus(); return;
+      }
+      // 코드가 맞으면 지우기 단추로 바뀝니다. 실수로 지우지 않게 두 번 누르게 합니다.
+      box.querySelector('.sheet-box').innerHTML = '<b>' + esc(A2.title) + '</b>'
+        + '<p class="help" style="margin-top:12px">닉네임과 받은 도장이 모두 사라집니다.</p>'
+        + '<button type="button" class="btn orange" id="adel">' + esc(A2.reset) + '</button>'
+        + '<button type="button" class="btn ghost" id="ax2">' + esc(A2.close) + '</button>';
+      $('#ax2', box).addEventListener('click', closeAdmin);
+      $('#adel', box).addEventListener('click', function () {
+        var b = this;
+        if (!armed) { armed = true; b.textContent = A2.resetAgain; return; }
+        try { localStorage.removeItem(KEY); } catch (e) { /* 저장소를 못 쓰는 창 */ }
+        S = fresh();
+        closeAdmin();
+        toast(A2.done);
+        go('start');
+      });
+    });
+
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') $('#aok', box).click(); });
+  }
 
   /* ── 도장 ─────────────────────────────── */
 

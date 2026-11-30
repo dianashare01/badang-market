@@ -204,6 +204,13 @@ img { display: block; max-width: 100%; }
 .box b { display: block; margin-top: 7px; font-size: 19px; font-weight: 700; font-family: 'Nanum Myeongjo', serif; }
 .box p { margin: 7px 0 0; font-size: 13.5px; color: #55636F; line-height: 1.65; }
 
+/* ── 완주 안내 두 단계 (P16) ─────────────── */
+
+.steps { margin-top: 20px; display: flex; flex-direction: column; gap: 12px; }
+.step { padding: 17px 19px 19px; border-radius: 10px; background: var(--cream); }
+.step b { display: block; font-size: 17px; font-weight: 700; }
+.step p { margin: 7px 0 0; font-size: 13.5px; color: #55636F; line-height: 1.65; }
+
 /* ── 교환권 ──────────────────────────────── */
 
 .ticket { margin-top: 20px; padding: 24px 20px; border-radius: 12px; background: var(--orange); color: #fff; text-align: center; }
@@ -235,6 +242,34 @@ img { display: block; max-width: 100%; }
   stroke-linecap: round; stroke-linejoin: round;
 }
 .tabs .nm { display: block; margin-top: 4px; font-size: 11.5px; font-weight: 600; }
+
+/* ── 운영요원 누름 자리 ──────────────────── */
+
+/* 손님 눈에는 안 보입니다. 오른쪽 위 구석만 덮습니다. */
+.bar, .brandmark { position: relative; }
+.tapzone {
+  position: absolute; top: 0; right: -10px;
+  width: 92px; height: 100%;
+  background: none; border: 0; padding: 0;
+  -webkit-appearance: none; appearance: none;
+}
+
+/* ── 관리자 창 ───────────────────────────── */
+
+.sheet {
+  position: fixed; inset: 0; z-index: 60;
+  display: grid; place-items: center;
+  padding: 24px;
+  background: rgba(31, 49, 71, .55);
+}
+.sheet-box {
+  width: 100%; max-width: 340px;
+  padding: 24px 22px 22px;
+  border-radius: 14px; background: var(--paper);
+}
+.sheet-box > b { font-size: 19px; font-weight: 700; }
+.sheet-box .label { margin-bottom: 7px; }
+.sheet-box .btn { margin-top: 10px; }
 
 /* ── 안내 문구 3초 ───────────────────────── */
 
