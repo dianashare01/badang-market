@@ -249,48 +249,73 @@
    *
    *   도장 5개      → P16 완주 설문 시작. 아직 교환권은 없습니다
    *   완주 QR       → P19 교환권 (사용 전). 불턱 스태프가 설문을 확인한 뒤 찍게 합니다
-   *   교환 완료 QR  → P20 교환권 회색 + 시각. 굿즈 데스크에서 굿즈를 건넨 뒤 찍게 합니다
+   *   교환 완료 QR  → P20 교환권 회색 + 시각. 굿즈 데스크에서 사은품을 건넨 뒤 찍게 합니다
    *
    * 교환권을 손님 혼자 띄울 수 없게 하는 것이 이 단계의 목적입니다.
+   * 그래서 P16 의 「사은품 교환하기」는 아직 완주 확인 전이면 안내만 띄우고 넘어가지 않습니다.
    */
   V.finishinfo = function () {
     if (!isDone()) {
       return bar('완주 및 교환', 'pass')
         + '<p class="kicker">완주까지</p>'
         + '<h1 class="h1 serif">도장이 ' + (total() - count()) + '개 남았어요</h1>'
-        + '<p class="lead">도장 5개를 모으면 불턱에서 설문을 하고, 바당 좌판에서 굿즈로 바꿔 드려요.</p>'
+        + '<p class="lead">도장 5개를 모으면 불턱에서 설문을 하고, 로비 굿즈 데스크에서 사은품으로 바꿔 드려요.</p>'
         + '<div class="grow"></div>'
         + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
     }
 
-    /* P16 — 완주 QR 을 아직 안 찍은 상태 */
-    if (!S.finishedAt) {
-      return bar('완주 설문 시작', 'pass')
-        + '<p class="kicker">기본 4 / 4 &nbsp;+&nbsp; 보너스 1 / 1</p>'
-        + '<h1 class="h1 serif">도장을 다 모았어요</h1>'
-        + '<p class="lead">설문에 답하고 불턱 데스크에서 완주 확인을 받아 주세요.</p>'
-        + '<div class="steps">'
-        + '<div class="step"><b>1. 설문 응답 5문항</b>'
-        + '<p>약 60초가 걸립니다. 제출한 뒤 여권으로 돌아와 주세요.</p></div>'
-        + '<div class="step"><b>2. 불턱 데스크 확인</b>'
-        + '<p>담당자가 설문 응답을 확인한 뒤 굿즈 교환권을 안내해요.</p></div>'
-        + '</div>'
-        + '<div class="grow"></div>'
-        + '<button type="button" class="btn" data-act="survey">완주 설문 열기</button>'
-        + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
-    }
+    /* P16 — 완주 QR 을 아직 안 찍은 상태 (2026-12-02 시안) */
+    if (!S.finishedAt) return V.finishsurvey('pass');
 
-    /* P19 · P20 — 완주 QR 을 찍은 뒤 */
+    /* P19 · P20 — 완주 QR 을 찍은 뒤 (2026-12-02 시안) */
     var used = !!S.redeemedAt;
-    return bar(used ? '굿즈 교환 완료' : '굿즈 교환권', 'pass')
-      + '<p class="kicker">5 / 5</p>'
-      + '<h1 class="h1 serif">' + (used ? '교환을 마쳤어요' : '폭삭 속았수다') + '</h1>'
+    return bar(used ? '사은품 교환 완료' : '사은품 교환권 사용 전', 'pass')
+      + '<p class="kicker">' + (used ? '5 / 5' : '폭삭 속았수다') + '</p>'
+      + '<h1 class="h1 serif">' + (used ? '교환을 마쳤어요' : '사은품 교환권') + '</h1>'
       + '<p class="lead">' + (used ? '제주 바당 마켓을 끝까지 둘러봐 주셔서 고맙습니다.'
-        : '바당 좌판 굿즈 데스크에서 이 화면을 보여 주세요.') + '</p>'
-      + '<div class="ticket' + (used ? ' used' : '') + '"><b>굿즈 교환권 1장</b>'
-      + '<span>' + (used ? '교환 완료 · ' + hhmm(S.redeemedAt) : '사용 전') + '</span></div>'
+        : '로비 굿즈 데스크에서 이 화면을 보여 주세요.') + '</p>'
+      + '<div class="ticket' + (used ? ' used' : '') + '">'
+      + '<span class="seal" aria-hidden="true">바당</span>'
+      + '<span class="tag">바당 여권 &nbsp;/&nbsp; ' + (used ? '교환 완료' : '사용 전') + '</span>'
+      + '<b>사은품 교환권 1장</b>'
+      + '<p>' + (used
+        ? hhmm(S.redeemedAt) + '에 교환을 마쳤어요.'
+        : '사은품은 한 사람당 한 개예요.<br>지급 뒤에는 다시 사용할 수 없어요.') + '</p></div>'
+      + '<div class="infocard"><b>교환 방법</b>'
+      + '<p>직원이 확인하고 사은품을 건네면 여권에 교환 완료가 표시됩니다.</p></div>'
+      + '<button type="button" class="linkrow" data-go="desk">이벤트 데스크 위치<em>→</em></button>'
       + '<div class="grow"></div>'
-      + '<button type="button" class="btn ghost" data-go="pass">' + esc(CFG.ui.backPass) + '</button>';
+      + '<button type="button" class="btn ghost" data-act="again-finish">완주 확인</button>';
+  };
+
+  /* P16 완주 설문 시작 (2026-12-02 시안)
+     완주 확인을 받기 전에는 이 화면이 「완주 및 교환」 자리에 나오고,
+     확인을 받은 뒤에는 교환권 화면의 「완주 확인」으로 다시 들어옵니다. */
+  V.finishsurvey = function (back) {
+    return bar('완주 설문 시작', back)
+      + '<p class="kicker">기본 4 / 4 &nbsp;+&nbsp; 보너스 1 / 1</p>'
+      + '<h1 class="h1 serif">도장을 다 모았어요</h1>'
+      + '<p class="lead">설문에 답하고 불턱 데스크에서 완주 확인을 받아 주세요.</p>'
+      + '<div class="steps">'
+      + '<div class="step"><b>1. 설문 응답 5문항</b>'
+      + '<p>약 60초가 걸립니다. 제출한 뒤 여권으로 돌아와 주세요.</p></div>'
+      + '<div class="step"><b>2. 불턱 데스크 확인</b>'
+      + '<p>담당자가 설문 응답을 확인한 뒤 사은품 교환권을 안내해요.</p></div>'
+      + '</div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn" data-act="survey">완주 설문 열기</button>'
+      + '<button type="button" class="btn ghost" data-act="redeem">' + esc(CFG.ui.redeemBtn) + '</button>';
+  };
+
+  /* M06 이벤트 데스크 위치 — 행사 동선 지도 (2026-12-02 시안) */
+  V.desk = function () {
+    var m = CFG.desk;
+    return bar(m.title, 'finishinfo')
+      + '<p class="kicker">' + esc(m.floor) + '</p>'
+      + '<h1 class="h1 serif">' + esc(m.head) + '</h1>'
+      + '<div class="mapcard"><img src="' + A + 'map.svg" alt="' + esc(m.alt) + '"></div>'
+      + '<div class="grow"></div>'
+      + '<button type="button" class="btn" data-go="pass">' + esc(m.back) + '</button>';
   };
 
   /* 차롱 카드 */
@@ -428,6 +453,8 @@
     else if (view === 'stamped') html = V.stamped(arg);
     else if (view === 'bonus') html = V.bonus();
     else if (view === 'finishinfo') html = V.finishinfo();
+    else if (view === 'desk') html = V.desk();
+    else if (view === 'finishagain') html = V.finishsurvey('finishinfo');
     else if (view === 'tide') html = V.tide();
     else if (view === 'kitchen') html = V.kitchen();
     else if (view === 'fishlist') html = V.fishlist();
@@ -459,6 +486,16 @@
 
     if (d.act === 'tap') { onTap(); return; }
     if (d.act === 'new') { go('nick'); return; }
+
+    /* P16 의 「사은품 교환하기」 — 불턱에서 완주 확인을 받기 전에는 교환권을 열지 않습니다.
+       손님이 혼자 교환권을 띄워 사은품을 받아 가는 일을 막는 자리입니다. */
+    if (d.act === 'redeem') {
+      if (S.finishedAt) { go('finishinfo'); return; }
+      toast('불턱 데스크에서 완주 확인을 받으면 교환권이 열려요');
+      return;
+    }
+    /* P19 의 「완주 확인」 — 설문·완주 안내 화면을 다시 봅니다 (설문을 다시 열 수 있게) */
+    if (d.act === 'again-finish') { go('finishagain'); return; }
     if (d.act === 'scan') { location.href = BASE + 'scan/'; return; }
 
     if (d.act === 'save-nick') {
