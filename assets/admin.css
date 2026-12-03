@@ -1,0 +1,137 @@
+/* 제주 바당 마켓 — 접속 현황 (관리자)
+   손님 화면(app.css)과 같은 색을 쓰되, 데스크톱에서 표를 읽기 쉽게 짰습니다. */
+
+:root {
+  --paper:  #FDF8F0;
+  --card:   #FFFFFF;
+  --navy:   #2B4A63;
+  --ink:    #1F3147;
+  --sub:    #7A8794;
+  --rust:   #9C3A28;
+  --orange: #E8762B;
+  --line:   #E7DFD2;
+  --mint:   #EAF0F4;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0; padding: 0;
+  background: var(--paper); color: var(--ink);
+  font-family: Pretendard, 'Pretendard Variable', -apple-system, BlinkMacSystemFont,
+               'Apple SD Gothic Neo', 'Malgun Gothic', 'Noto Sans KR', sans-serif;
+  font-size: 15px; line-height: 1.55;
+  word-break: keep-all;
+}
+
+.hidden { display: none !important; }
+.muted { color: var(--sub); font-size: 13px; margin: 4px 0 0; }
+.wrap { max-width: 980px; margin: 0 auto; padding: 0 20px; }
+
+/* ── 머리 ──────────────────────────────── */
+
+.top { background: var(--navy); color: #fff; padding: 26px 0 22px; }
+.top .eyebrow { margin: 0; font-size: 12px; letter-spacing: .02em; color: #BDD2E0; }
+.top h1 {
+  margin: 4px 0 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em;
+  font-family: 'Nanum Myeongjo', 'Noto Serif KR', 'Apple SD Gothic Neo', serif;
+}
+
+main.wrap { padding-top: 22px; padding-bottom: 60px; }
+
+/* ── 상자 ──────────────────────────────── */
+
+.card {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 18px 20px 20px; margin: 0 0 16px;
+}
+.card h2 { margin: 0; font-size: 15.5px; font-weight: 700; }
+
+/* ── 들어가기 ───────────────────────────── */
+
+.login { max-width: 460px; }
+.login .row { display: flex; gap: 8px; margin-top: 14px; }
+.login input {
+  flex: 1 1 auto; min-width: 0;
+  font: inherit; color: inherit;
+  padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: #fff;
+}
+.login input:focus { outline: 2px solid var(--mint); border-color: var(--navy); }
+.err { margin: 10px 0 0; color: var(--rust); font-size: 13px; font-weight: 700; }
+
+/* ── 단추 ──────────────────────────────── */
+
+.btn {
+  font: inherit; font-weight: 700; cursor: pointer;
+  padding: 11px 18px; border: 0; border-radius: 10px;
+  background: var(--navy); color: #fff; white-space: nowrap;
+}
+.btn:disabled { opacity: .5; cursor: default; }
+.btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--line); padding: 8px 14px; font-size: 13.5px; }
+.btn.ghost:hover { border-color: var(--navy); }
+
+/* ── 기간 고르기 줄 ─────────────────────── */
+
+.headline {
+  display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px;
+  justify-content: space-between; margin: 0 0 14px;
+}
+.headline .muted { margin: 0; }
+.tools { display: flex; align-items: center; gap: 8px; }
+.sel { font-size: 13px; color: var(--sub); display: flex; align-items: center; gap: 6px; }
+.sel select {
+  font: inherit; font-size: 13.5px; color: var(--ink);
+  padding: 7px 10px; border: 1px solid var(--line); border-radius: 9px; background: #fff;
+}
+
+/* ── 큰 숫자 ───────────────────────────── */
+
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin: 0 0 16px; }
+.stat {
+  background: var(--card); border: 1px solid var(--line); border-radius: 14px;
+  padding: 15px 16px 16px;
+}
+.stat .k { font-size: 12.5px; color: var(--sub); font-weight: 700; }
+.stat .v { font-size: 30px; font-weight: 700; line-height: 1.15; margin-top: 4px; letter-spacing: -.02em; }
+.stat .s { font-size: 12px; color: var(--sub); margin-top: 2px; }
+.stat.hi .v { color: var(--orange); }
+
+/* ── 막대 ──────────────────────────────── */
+
+.bars {
+  display: flex; align-items: flex-end; gap: 3px;
+  height: 140px; margin: 16px 0 0;
+  padding: 0 0 2px; border-bottom: 1px solid var(--line);
+}
+.bars .b {
+  flex: 1 1 0; min-width: 3px;
+  background: #AFC4D4; border-radius: 3px 3px 0 0;
+  position: relative;
+}
+.bars .b.on { background: var(--orange); }
+.bars .b:hover { background: var(--navy); }
+.bars .b:hover::after {
+  content: attr(data-t);
+  position: absolute; left: 50%; bottom: calc(100% + 6px); transform: translateX(-50%);
+  background: var(--ink); color: #fff; font-size: 11.5px; font-weight: 700;
+  padding: 6px 9px; border-radius: 7px; white-space: nowrap; z-index: 5;
+}
+.axis { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--sub); margin-top: 6px; }
+
+/* ── 표 ────────────────────────────────── */
+
+.tbl { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: 14px; }
+.tbl th, .tbl td { padding: 9px 10px; border-bottom: 1px solid var(--line); text-align: left; }
+.tbl th { font-size: 12.5px; color: var(--sub); font-weight: 700; }
+.tbl td.n, .tbl th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl tr:last-child td { border-bottom: 0; }
+.tbl .nothing { color: var(--sub); font-size: 13px; }
+
+.foot { font-size: 12px; color: var(--sub); line-height: 1.7; margin: 20px 0 0; }
+
+@media (max-width: 560px) {
+  .top h1 { font-size: 22px; }
+  .stat .v { font-size: 25px; }
+  .headline { align-items: stretch; }
+}

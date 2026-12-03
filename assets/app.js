@@ -58,6 +58,49 @@
     return null;
   }
 
+  /* ── 다녀간 수 세기 ───────────────────────
+   *
+   * 누가 왔는지는 전혀 보내지 않습니다. 보내는 것은 세 가지뿐입니다.
+   *   · 어느 행사인지 (badang)
+   *   · 어느 화면인지 (v:pass, qr:stamp.window …)
+   *   · 「이 휴대폰이 오늘 처음인지」 예/아니오
+   * 그 예/아니오를 가리는 날짜는 이 휴대폰 안에만 남습니다. IP·쿠키는 안 씁니다.
+   *
+   * 숫자는 관리자 화면(/admin/)에서 봅니다. 서버는 전시 공용 서버를 같이 씁니다.
+   * 통신이 안 되거나 서버가 멈춰도 여권은 그대로 돕니다 — 숫자만 안 세어집니다.
+   */
+
+  var HIT_API = /^(localhost|127\.0\.0\.1)$/.test(location.hostname)
+    ? 'http://127.0.0.1:8787'
+    : 'https://qr-mission-api.jhmonounity.workers.dev';
+  var HIT_SITE = 'badang';
+  var HIT_OK = /^[A-Za-z0-9._:-]{1,32}$/;
+  var hitSent = {};
+  var hitFirst = (function () {
+    try {
+      var today = new Date(Date.now() + 9 * 3600e3).toISOString().slice(0, 10);
+      if (localStorage.getItem('badang:day') === today) return false;
+      localStorage.setItem('badang:day', today);
+      return true;
+    } catch (e) { return false; }   // 저장을 못 쓰는 창이면 「처음 아님」으로 둡니다
+  }());
+
+  /* once 를 켜면 이 페이지에서 한 번만 셉니다 (화면 왕복으로 숫자가 부풀지 않게).
+     도장·완주·교환 같은 「한 번뿐인 일」은 once 를 끄고 그때마다 셉니다. */
+  function hit(page, once) {
+    if (!HIT_OK.test(page)) return;
+    if (once !== false) {
+      if (hitSent[page]) return;
+      hitSent[page] = true;
+    }
+    var payload = JSON.stringify({ site: HIT_SITE, page: page, first: hitFirst });
+    hitFirst = false;
+    try {
+      fetch(HIT_API + '/api/hit', { method: 'POST', body: payload, keepalive: true })
+        .catch(function () { /* 숫자를 못 세도 여권은 그대로 */ });
+    } catch (e) { /* 숫자를 못 세도 여권은 그대로 */ }
+  }
+
   /* ── 글자 ─────────────────────────────── */
 
   function esc(s) {
@@ -473,7 +516,10 @@
     if (nick) setTimeout(function () { nick.focus(); }, 60);
   }
 
-  function go(v, a) { view = v; arg = a || null; render(); window.scrollTo(0, 0); }
+  function go(v, a) {
+    view = v; arg = a || null; render(); window.scrollTo(0, 0);
+    hit('v:' + v);
+  }
 
   /* ── 누르기 ───────────────────────────── */
 
@@ -505,6 +551,7 @@
       if (!S.redeemedAt) {
         S.redeemedAt = Date.now();
         if (!save()) toast('이 창에서는 기록이 저장되지 않아요. 일반 창으로 열어 주세요');
+        hit('redeemed', false);                 // 사은품을 실제로 건넨 때
       }
       go('finishinfo');
       return;
@@ -521,6 +568,7 @@
       if (bad(v)) { err.textContent = '쓸 수 없는 말이 들어 있어요'; el.focus(); return; }
       S.nickname = v;
       if (!save()) toast('이 창에서는 기록이 저장되지 않아요. 일반 창으로 열어 주세요');
+      hit('pass.new', false);                   // 여권 한 부가 새로 만들어진 때
       if (pending) { var p = pending; pending = null; award(p.key); return; }
       go('pass');
       return;
@@ -627,10 +675,17 @@
     } else if (got(key)) { toast(say('already')); go('pass'); return; }
     S.stamps[key] = Date.now();
     save();
+    hit('stamp:' + key, false);                 // 도장 하나가 실제로 찍힌 때
+    if (isDone()) hit('done5', false);          // 5개를 채운 때
     go('stamped', st);
   }
 
   /* ── 시작 ─────────────────────────────── */
+
+  /* 이 주소로 들어왔다는 것부터 셉니다. 설정을 못 불러와도 이 숫자는 남습니다.
+     enter 는 「어느 경로로든 한 번 들어옴」, qr:… 은 「어느 QR 을 찍었는지」입니다. */
+  hit('enter');
+  hit('qr:' + (ROUTE === 'stamp' ? 'stamp.' + (B.key || '?') : ROUTE));
 
   fetch(BASE + 'config/content.json', { cache: 'no-cache' })
     .then(function (r) { return r.json(); })
@@ -653,13 +708,13 @@
         if (ROUTE === 'stamp') { award(key); return; }
         if (ROUTE === 'finish') {
           if (!isDone()) { toast(say('left', { n: total() - count() })); go('pass'); return; }
-          if (!S.finishedAt) { S.finishedAt = Date.now(); save(); }
+          if (!S.finishedAt) { S.finishedAt = Date.now(); save(); hit('finished', false); }
           go('finishinfo'); return;
         }
         if (ROUTE === 'redeem') {
           if (!isDone()) { toast(say('notFinished')); go('pass'); return; }
           if (S.redeemedAt) { toast(say('redeemed')); go('finishinfo'); return; }
-          S.redeemedAt = Date.now(); save(); go('finishinfo'); return;
+          S.redeemedAt = Date.now(); save(); hit('redeemed', false); go('finishinfo'); return;
         }
         return;
       }
