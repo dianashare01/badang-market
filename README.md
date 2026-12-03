@@ -64,6 +64,21 @@ QR 20종 (웹앱 19 + 완주 설문 1). 수협쇼핑(Q-13)과 대기 등록(Q-10
 
 키는 운영 담당자에게 말로만 받으세요. **어느 파일에도 적지 마세요** (이 저장소는 공개입니다).
 
+### 접속 수를 손으로 넣기
+
+세기 시작한 때(2026-12-03 16:50) 이전에 다녀간 분은 기록이 없습니다.
+보고서에 넣어야 하면 명령 한 줄로 더할 수 있습니다. 화면에는 입력칸을 두지 않았습니다.
+
+```powershell
+Invoke-RestMethod -Method Post -Uri "https://qr-mission-api.jhmonounity.workers.dev/api/admin/visit" -Headers @{ "X-Admin-Key" = "관리자키" } -ContentType "application/json" -Body '{"site":"badang","day":"2026-12-03","page":"enter.manual","views":300,"uniq":250}'
+```
+
+- `day` 고칠 날짜, `views` 접속 수, `uniq` 사람 수
+- **저절로 센 값은 안 지워집니다.** 손으로 넣은 값은 딴 줄(`enter.manual`)에 들어가고,
+  관리자 화면이 둘을 더해 보여 주면서 「손으로 넣은 N 포함」이라고 밝힙니다
+- 되돌리려면 `views` 와 `uniq` 를 `0` 으로 다시 넣으면 됩니다
+- 넣는 값은 **더하는 수**가 아니라 **그 날짜의 손으로 넣은 값 전체**입니다 (다시 넣으면 덮어씁니다)
+
 ---
 
 ## 장애 대응
