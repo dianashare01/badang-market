@@ -249,7 +249,8 @@
    *
    *   도장 5개      → P16 완주 설문 시작. 아직 교환권은 없습니다
    *   완주 QR       → P19 교환권 (사용 전). 불턱 스태프가 설문을 확인한 뒤 찍게 합니다
-   *   교환 완료 QR  → P20 교환권 회색 + 시각. 굿즈 데스크에서 사은품을 건넨 뒤 찍게 합니다
+   *   「완주 확인」  → P20 교환권 회색 + 시각. 굿즈 데스크에서 사은품을 건넨 뒤 눌러 줍니다
+   *                  (예전에는 교환 완료 QR 을 찍었습니다. 그 길도 그대로 남아 있습니다)
    *
    * 교환권을 손님 혼자 띄울 수 없게 하는 것이 이 단계의 목적입니다.
    * 그래서 P16 의 「사은품 교환하기」는 아직 완주 확인 전이면 안내만 띄우고 넘어가지 않습니다.
@@ -285,7 +286,9 @@
       + '<p>직원이 확인하고 사은품을 건네면 여권에 교환 완료가 표시됩니다.</p></div>'
       + '<button type="button" class="linkrow" data-go="desk">이벤트 데스크 위치<em>→</em></button>'
       + '<div class="grow"></div>'
-      + '<button type="button" class="btn ghost" data-act="again-finish">완주 확인</button>';
+      // 아직 안 받았으면 이 단추가 교환 완료로 적습니다. 이미 받았으면 예전처럼 설문 화면으로 갑니다.
+      + '<button type="button" class="btn ghost" data-act="'
+      + (used ? 'again-finish' : 'mark-redeem') + '">완주 확인</button>';
   };
 
   /* P16 완주 설문 시작 (2026-12-02 시안)
@@ -494,7 +497,19 @@
       toast('불턱 데스크에서 완주 확인을 받으면 교환권이 열려요');
       return;
     }
-    /* P19 의 「완주 확인」 — 설문·완주 안내 화면을 다시 봅니다 (설문을 다시 열 수 있게) */
+    /* P19 의 「완주 확인」 — 누르면 그 자리에서 교환 완료로 적습니다.
+       예전에는 굿즈 데스크에서 「교환 완료 QR(Q-08)」을 찍어야 했는데, 현장에서 그 단계를 없앴습니다.
+       인쇄해 둔 교환 완료 QR 로 들어오는 길은 그대로 두었으니 둘 다 쓸 수 있습니다. */
+    if (d.act === 'mark-redeem') {
+      if (!isDone()) { toast(say('notFinished')); return; }
+      if (!S.redeemedAt) {
+        S.redeemedAt = Date.now();
+        if (!save()) toast('이 창에서는 기록이 저장되지 않아요. 일반 창으로 열어 주세요');
+      }
+      go('finishinfo');
+      return;
+    }
+    /* P20 의 「완주 확인」 — 이미 받은 뒤에는 설문·완주 안내 화면을 다시 봅니다 (설문을 다시 열 수 있게) */
     if (d.act === 'again-finish') { go('finishagain'); return; }
     if (d.act === 'scan') { location.href = BASE + 'scan/'; return; }
 
