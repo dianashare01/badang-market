@@ -88,42 +88,37 @@
     return new Date(Date.now() + 9 * 3600e3 - (back || 0) * 86400e3).toISOString().slice(0, 10);
   }
 
-  /* 「enter」 와 「enter.manual」 을 같이 셉니다.
+  /* 「enter」 와 「enter.manual」 을 같이 셉니다. 화면에는 합친 숫자 하나만 나옵니다.
      enter        — 여권이 저절로 센 수
      enter.manual — 운영자가 손으로 넣은 수 (세기 시작하기 전에 다녀간 분)
-     둘을 딴 줄로 두어서, 손으로 넣은 값을 언제든 0 으로 되돌릴 수 있습니다. */
+     저장은 딴 줄로 해 둡니다. 손으로 넣은 값을 0 으로 다시 넣으면 센 값만 남습니다. */
   function isSame(a, b) { return a === b || a === b + '.manual'; }
 
   /* 기간 안에서 한 화면의 합 */
   function sum(page, from) {
-    var n = { views: 0, uniq: 0, manual: 0 };
+    var n = { views: 0, uniq: 0 };
     DATA.rows.forEach(function (r) {
       if (!isSame(r.page, page)) return;
       if (from && r.day < from) return;
       n.views += r.views; n.uniq += r.uniq;
-      if (r.page !== page) n.manual += r.views;
     });
     return n;
   }
 
   /* 처음부터 지금까지의 합 (byPage 는 기간에 관계없이 전체입니다) */
   function all(page) {
-    var n = { views: 0, uniq: 0, manual: 0 };
+    var n = { views: 0, uniq: 0 };
     DATA.byPage.forEach(function (r) {
       if (!isSame(r.page, page)) return;
       n.views += r.views; n.uniq += r.uniq;
-      if (r.page !== page) n.manual += r.views;
     });
     return n;
   }
 
   /* ── 큰 숫자 ───────────────────────────── */
 
-  /* 손으로 넣은 수가 섞여 있으면 그렇다고 밝힙니다 */
-  function note(n) {
-    return '사람 ' + nf(n.uniq) + '명'
-      + (n.manual ? ' · 손으로 넣은 ' + nf(n.manual) + ' 포함' : '');
-  }
+  /* 손으로 넣은 수는 센 수에 그냥 합쳐서 한 숫자로 보여 줍니다 */
+  function note(n) { return '사람 ' + nf(n.uniq) + '명'; }
 
   function drawStats() {
     var today = sum('enter', DATA.today);
