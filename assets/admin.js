@@ -157,8 +157,8 @@
     DATA.rows.forEach(function (r) {
       var d = by[r.day] || (by[r.day] = { enter: 0, uniq: 0, pass: 0, done: 0 });
       if (isSame(r.page, 'enter')) { d.enter += r.views; d.uniq += r.uniq; }
-      if (r.page === 'pass.new') d.pass += r.views;
-      if (r.page === 'done5') d.done += r.views;
+      if (isSame(r.page, 'pass.new')) d.pass += r.views;
+      if (isSame(r.page, 'done5')) d.done += r.views;
     });
 
     var list = [];
@@ -204,11 +204,22 @@
     el.innerHTML = h;
   }
 
+  /* 「…​.manual」 줄을 제 짝에 합쳐, 앞이 prefix 로 시작하는 것만 골라 줍니다.
+     표에는 합친 숫자 하나만 나옵니다. */
+  function merged(prefix) {
+    var by = {};
+    DATA.byPage.forEach(function (r) {
+      var base = r.page.replace(/\.manual$/, '');
+      if (base.indexOf(prefix) !== 0) return;
+      by[base] = (by[base] || 0) + r.views;
+    });
+    return Object.keys(by)
+      .map(function (p) { return { page: p, views: by[p] }; })
+      .sort(function (a, b) { return b.views - a.views; });
+  }
+
   function drawQr() {
-    var rows = DATA.byPage
-      .filter(function (r) { return r.page.indexOf('qr:') === 0; })
-      .sort(function (a, b) { return b.views - a.views; })
-      .map(function (r) { return [qrName(r.page), r.views]; });
+    var rows = merged('qr:').map(function (r) { return [qrName(r.page), r.views]; });
     table($('#t-qr'), ['QR', '찍힌 수'], rows, '아직 찍힌 QR 이 없습니다.');
   }
 
@@ -218,10 +229,9 @@
   }
 
   function drawView() {
-    var rows = DATA.byPage
-      .filter(function (r) { return r.page.indexOf('v:') === 0; })
-      .sort(function (a, b) { return b.views - a.views; })
-      .map(function (r) { return [VIEW[r.page] || r.page.replace(/^v:/, ''), r.views]; });
+    var rows = merged('v:').map(function (r) {
+      return [VIEW[r.page] || r.page.replace(/^v:/, ''), r.views];
+    });
     table($('#t-view'), ['화면', '본 수'], rows, '아직 기록이 없습니다.');
   }
 
