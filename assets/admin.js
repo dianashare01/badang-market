@@ -88,33 +88,51 @@
     return new Date(Date.now() + 9 * 3600e3 - (back || 0) * 86400e3).toISOString().slice(0, 10);
   }
 
+  /* 「enter」 와 「enter.manual」 을 같이 셉니다.
+     enter        — 여권이 저절로 센 수
+     enter.manual — 운영자가 손으로 넣은 수 (세기 시작하기 전에 다녀간 분)
+     둘을 딴 줄로 두어서, 손으로 넣은 값을 언제든 0 으로 되돌릴 수 있습니다. */
+  function isSame(a, b) { return a === b || a === b + '.manual'; }
+
   /* 기간 안에서 한 화면의 합 */
   function sum(page, from) {
-    var n = { views: 0, uniq: 0 };
+    var n = { views: 0, uniq: 0, manual: 0 };
     DATA.rows.forEach(function (r) {
-      if (r.page !== page) return;
+      if (!isSame(r.page, page)) return;
       if (from && r.day < from) return;
       n.views += r.views; n.uniq += r.uniq;
+      if (r.page !== page) n.manual += r.views;
     });
     return n;
   }
 
   /* 처음부터 지금까지의 합 (byPage 는 기간에 관계없이 전체입니다) */
   function all(page) {
-    var hitRow = null;
-    DATA.byPage.forEach(function (r) { if (r.page === page) hitRow = r; });
-    return hitRow || { views: 0, uniq: 0 };
+    var n = { views: 0, uniq: 0, manual: 0 };
+    DATA.byPage.forEach(function (r) {
+      if (!isSame(r.page, page)) return;
+      n.views += r.views; n.uniq += r.uniq;
+      if (r.page !== page) n.manual += r.views;
+    });
+    return n;
   }
 
   /* ── 큰 숫자 ───────────────────────────── */
 
+  /* 손으로 넣은 수가 섞여 있으면 그렇다고 밝힙니다 */
+  function note(n) {
+    return '사람 ' + nf(n.uniq) + '명'
+      + (n.manual ? ' · 손으로 넣은 ' + nf(n.manual) + ' 포함' : '');
+  }
+
   function drawStats() {
     var today = sum('enter', DATA.today);
     var week = sum('enter', kstDay(6));
+    var ever = all('enter');
     var list = [
-      { k: '오늘 접속', v: nf(today.views), s: '사람 ' + nf(today.uniq) + '명' },
-      { k: '최근 7일', v: nf(week.views), s: '사람 ' + nf(week.uniq) + '명' },
-      { k: '전체 접속', v: nf(all('enter').views), s: '사람 ' + nf(all('enter').uniq) + '명' },
+      { k: '오늘 접속', v: nf(today.views), s: note(today) },
+      { k: '최근 7일', v: nf(week.views), s: note(week) },
+      { k: '전체 접속', v: nf(ever.views), s: note(ever) },
       { k: '여권 발급', v: nf(all('pass.new').views), s: '여권을 새로 만든 수' },
       { k: '완주 (5/5)', v: nf(all('done5').views), s: '도장을 다 모은 수', hi: true },
       { k: '사은품 교환', v: nf(all('redeemed').views), s: '교환을 마친 수', hi: true }
@@ -143,7 +161,7 @@
     var by = {};
     DATA.rows.forEach(function (r) {
       var d = by[r.day] || (by[r.day] = { enter: 0, uniq: 0, pass: 0, done: 0 });
-      if (r.page === 'enter') { d.enter += r.views; d.uniq += r.uniq; }
+      if (isSame(r.page, 'enter')) { d.enter += r.views; d.uniq += r.uniq; }
       if (r.page === 'pass.new') d.pass += r.views;
       if (r.page === 'done5') d.done += r.views;
     });
