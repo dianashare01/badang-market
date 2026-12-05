@@ -43,7 +43,7 @@
   };
 
   var FLOW = [
-    ['pass.new', '여권 발급'],
+    ['pass.new', '닉네임까지 참여 (여권 만듦)'],
     ['stamp:window', '도장 — 바당 창'],
     ['stamp:gopang', '도장 — 지도 고팡'],
     ['stamp:kitchen', '도장 — 해녀 부엌'],
@@ -117,8 +117,9 @@
 
   /* ── 큰 숫자 ───────────────────────────── */
 
-  /* 손으로 넣은 수는 센 수에 그냥 합쳐서 한 숫자로 보여 줍니다 */
-  function note(n) { return '사람 ' + nf(n.uniq) + '명'; }
+  /* 손으로 넣은 수는 센 수에 그냥 합쳐서 한 숫자로 보여 줍니다.
+     「QR 찍은 사람」은 화면을 연 휴대폰 수입니다 — 들어와서 구경만 한 분도 들어갑니다. */
+  function note(n) { return 'QR 찍은 사람 ' + nf(n.uniq) + '명'; }
 
   function drawStats() {
     var today = sum('enter', DATA.today);
@@ -128,7 +129,7 @@
       { k: '오늘 접속', v: nf(today.views), s: note(today) },
       { k: '최근 7일', v: nf(week.views), s: note(week) },
       { k: '전체 접속', v: nf(ever.views), s: note(ever) },
-      { k: '여권 발급', v: nf(all('pass.new').views), s: '여권을 새로 만든 수' },
+      { k: '닉네임까지 참여', v: nf(all('pass.new').views), s: '여권을 만든 사람' },
       { k: '완주 (5/5)', v: nf(all('done5').views), s: '도장을 다 모은 수', hi: true },
       { k: '사은품 교환', v: nf(all('redeemed').views), s: '교환을 마친 수', hi: true }
     ];
@@ -175,8 +176,8 @@
       b.className = 'b' + (x.day === DATA.today ? ' on' : '');
       b.style.height = Math.max(2, Math.round(x.d.enter / max * 100)) + '%';
       b.dataset.t = x.day.slice(5).replace('-', '/')
-        + ' · 접속 ' + x.d.enter + ' (사람 ' + x.d.uniq + ')'
-        + ' · 발급 ' + x.d.pass + ' · 완주 ' + x.d.done;
+        + ' · 접속 ' + x.d.enter + ' (QR 찍은 사람 ' + x.d.uniq + ')'
+        + ' · 닉네임까지 ' + x.d.pass + ' · 완주 ' + x.d.done;
       box.appendChild(b);
     });
 
@@ -189,7 +190,7 @@
   /* 표는 「이름 · 수」 두 칸입니다.
      사람 수 칸은 두지 않았습니다 — 한 휴대폰의 「오늘 처음」 표시는 그날 맨 처음 들어온
      한 줄에만 붙어서, 나머지 줄은 늘 0 으로 보이고 「아무도 안 왔다」로 오해하기 쉽습니다.
-     사람 수는 위쪽 「오늘 접속·최근 7일·전체 접속」 에 들어 있습니다. */
+     사람 수는 위쪽 「QR 찍은 사람」 에 들어 있습니다. */
   function table(el, head, rows, empty) {
     var h = '<tr><th>' + head[0] + '</th><th class="n">' + head[1] + '</th></tr>';
     if (!rows.length) {
